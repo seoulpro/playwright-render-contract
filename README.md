@@ -252,6 +252,14 @@ The rule compares the document root's `scrollWidth` and `clientWidth`.
 Intentionally scrollable nested carousels do not fail unless they expand the
 document itself.
 
+### Check a control for overlapping content
+
+Set `viewport.unobscuredTargets: ["#download"]` to require each matching
+element to fit inside the current viewport and receive the center pointer hit
+itself or through a descendant. The check uses CSS selectors in the main
+document and never scrolls or clicks. A missing target, empty box, clipped
+box, or overlay produces a finding for the first failed match per selector.
+
 ## Reports
 
 ```ts

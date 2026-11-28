@@ -32,6 +32,8 @@ export interface RenderContract {
     uniqueIds?: Severity;
   };
   viewport?: {
+    /** CSS selectors whose matches must receive pointer hits at their centers. */
+    unobscuredTargets?: readonly string[];
     horizontalOverflow?: Severity;
     tolerancePx?: number;
   };

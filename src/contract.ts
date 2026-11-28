@@ -31,6 +31,7 @@ export interface NormalizedRenderContract {
     uniqueIds: Severity;
   };
   viewport: {
+    unobscuredTargets: readonly string[];
     horizontalOverflow: Severity;
     tolerancePx: number;
   };
@@ -164,6 +165,7 @@ export function normalizeRenderContract(
     "uniqueIds"
   ]);
   const viewport = normalizeObject(normalizedContract.viewport, "viewport", [
+    "unobscuredTargets",
     "horizontalOverflow",
     "tolerancePx"
   ]);
@@ -171,6 +173,22 @@ export function normalizeRenderContract(
   const timeoutMs = ready.timeoutMs ?? 5_000;
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     throw new TypeError("ready.timeoutMs must be a positive number");
+  }
+
+  const targets =
+    viewport.unobscuredTargets === undefined ? [] : viewport.unobscuredTargets;
+  if (
+    !Array.isArray(targets) ||
+    targets.some(
+      (selector) =>
+        typeof selector !== "string" ||
+        !selector.trim() ||
+        selector.length > MAX_SELECTOR_LENGTH
+    )
+  ) {
+    throw new TypeError(
+      "viewport.unobscuredTargets must contain non-empty CSS selector strings of at most 2048 characters"
+    );
   }
 
   const tolerancePx = viewport.tolerancePx ?? 1;
@@ -238,6 +256,7 @@ export function normalizeRenderContract(
       )
     },
     viewport: {
+      unobscuredTargets: [...new Set<string>(targets)],
       horizontalOverflow: normalizeSeverity(
         viewport.horizontalOverflow,
         "error",
