@@ -26,10 +26,26 @@ describe("render contract normalization", () => {
         uniqueIds: "error"
       },
       viewport: {
+        unobscuredTargets: [],
         horizontalOverflow: "error",
         tolerancePx: 1
       }
     });
+  });
+
+  it("normalizes and validates viewport hit targets", () => {
+    expect(
+      normalizeRenderContract({
+        viewport: { unobscuredTargets: ["button", "button"] }
+      }).viewport.unobscuredTargets
+    ).toEqual(["button"]);
+    for (const value of ["button", [2], [" "], ["a".repeat(2049)], null]) {
+      expect(() =>
+        normalizeRenderContract({
+          viewport: { unobscuredTargets: value as readonly string[] }
+        })
+      ).toThrow("unobscuredTargets");
+    }
   });
 
   it("normalizes selector state and open count ranges", () => {

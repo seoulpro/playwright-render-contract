@@ -384,3 +384,59 @@ test("does not expose a misleading selector for a truncated ID", async ({
     await observer.dispose();
   }
 });
+
+for (const width of [390, 1280]) {
+  test(`checks unobscured targets without scrolling at width ${width}`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    const observer = await observePage(page);
+    try {
+      await page.setContent(`<!doctype html><main><h1>Controls</h1>
+        <button class="action"><span>First</span></button><button id="second" class="action">Second</button>
+        <button id="outside" style="position:fixed;top:698px">Clipped</button><button id="hidden" hidden>Hidden</button></main>`);
+      const viewport = {
+        horizontalOverflow: "off" as const,
+        unobscuredTargets: [".action"]
+      };
+      expect((await observer.inspect({ viewport })).ok).toBe(true);
+      await page.locator("#second").evaluate((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        const cover = document.createElement("div");
+        cover.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
+        document.body.append(cover);
+      });
+      const report = await observer.inspect({
+        viewport: {
+          ...viewport,
+          unobscuredTargets: [
+            ...viewport.unobscuredTargets,
+            "#outside",
+            "#hidden",
+            "#absent"
+          ]
+        }
+      });
+      expect(
+        report.findings.map((f) => [f.selector, f.evidence.reason])
+      ).toEqual(
+        expect.arrayContaining([
+          [".action", "obscured"],
+          ["#outside", "outside-viewport"],
+          ["#hidden", "empty-box"],
+          ["#absent", "missing"]
+        ])
+      );
+      expect(report.findings).toHaveLength(4);
+      expect(
+        report.findings.find((f) => f.selector === ".action")?.evidence.index
+      ).toBe(1);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(
+        observer.inspect({ viewport: { unobscuredTargets: ["["] } })
+      ).rejects.toThrow("Invalid viewport");
+    } finally {
+      await observer.dispose();
+    }
+  });
+}
